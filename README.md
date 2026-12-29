@@ -61,6 +61,21 @@ let pretty = try await editor.currentHTML(formatted: true)
 
 Commands can be issued right away, even before the editor has loaded. They are queued and run in order. `setHTML` starts a new document, so it also clears undo history.
 
+`html` follows typing after a short pause. It is brought up to date immediately when the editor loses focus, disappears or the app goes to the background. To force it, for example before saving from a button that doesn't take focus, call `editor.flushChanges()`, or read `try await editor.currentHTML()`.
+
+### Focus and lifecycle
+
+```swift
+editor.focus(atEnd: true)
+editor.blur()
+editor.isFocused   // observable
+editor.isReady     // false while the page is loading
+```
+
+iOS shows the keyboard for `focus()` only in response to a user action, such as a button tap.
+
+iOS may terminate WebKit's content process while your app is in the background. `RichTextEditor` reloads the page and restores the content when it reappears and when the app becomes active. You can also call `editor.reloadIfNeeded()` yourself; it does nothing if the page is fine.
+
 ### Formatting from code
 
 ```swift
@@ -70,6 +85,8 @@ editor.perform(.textColor("#c2185b"))
 editor.setLink(url: "zedsaid.com", title: "Zed Said")   // normalized to https://zedsaid.com
 editor.setImage(source: "https://example.com/cat.jpg", alt: "A cat")
 ```
+
+`setLink` edits the link at the caret, or links the selected text. It returns `false` if the URL isn't allowed (see [Security](#security)). Editing an existing link or image can be undone.
 
 `editor.formatting` describes the current selection (bold, block style, link, image, colors…) if you build your own controls.
 
@@ -116,11 +133,12 @@ The editor follows light and dark mode and Dynamic Type automatically.
 
 ### Hashtags and mentions
 
-`activeToken` is the `#hashtag` or `@mention` being typed at the caret, so you can offer suggestions:
+`activeToken` is the `#hashtag` or `@mention` being typed at the caret, so you can offer suggestions. It is set as soon as `#` or `@` is typed (with an empty `word`), and becomes `nil` when the caret leaves the token:
 
 ```swift
 .onChange(of: editor.activeToken) { _, token in
-    guard let token else { return }
+    guard let token else { suggestions = []; return }
+    // token.word is "" right after the prefix: show everything, then narrow as they type
     suggestions = lookup(token.kind, matching: token.word)
 }
 
@@ -141,7 +159,7 @@ Content is treated as untrusted:
 - Scripts in edited HTML never run. A Content Security Policy blocks `<script>`, inline event handlers and `javascript:` URLs.
 - The editor's own script lives in an isolated WebKit content world, so content can't call it or message the app.
 - Values are passed to JavaScript as real arguments, never spliced into source code.
-- Links are limited to `http`, `https`, `mailto`, `tel`, `sms` and relative URLs.
+- Links are limited to `http`, `https`, `mailto`, `tel`, `sms` and relative URLs. Protocol-relative URLs get `https:`, and URLs containing backslashes or control characters are rejected, since browsers would read them as links to another host.
 - Content can't navigate the editor away.
 
 Still sanitize HTML on your server before showing it to other people. The editor protects the person editing, not your other readers.
@@ -149,7 +167,7 @@ Still sanitize HTML on your server before showing it to other people. The editor
 Example app
 -----------
 
-Open `Example/ZSSRichTextEditorExample.xcodeproj` and run it to try the editor with full and selective toolbars, custom buttons, custom CSS, a placeholder, mention autocomplete and a large document.
+Open `Example/ZSSRichTextEditorExample.xcodeproj` and run it to try the editor with full and selective toolbars, custom buttons, custom CSS, a placeholder, hashtag and mention autocomplete and a large document. To open a demo directly, pass the launch argument `-demo` followed by `full`, `selective`, `customButtons`, `styling`, `placeholder`, `mentions` or `large`.
 
 Development
 -----------
