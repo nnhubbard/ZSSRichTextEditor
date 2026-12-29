@@ -11,7 +11,8 @@ public struct RichTextToken: Equatable, Hashable, Sendable {
     }
 
     public var kind: Kind
-    /// The word without its `#` or `@` prefix.
+    /// The word without its `#` or `@` prefix. Empty right after the prefix is typed,
+    /// so autocomplete can offer every suggestion as soon as the user types `#` or `@`.
     public var word: String
 
     /// The token as typed, including its prefix.
@@ -26,9 +27,9 @@ public struct RichTextToken: Equatable, Hashable, Sendable {
 
     /// Parses the run of non-whitespace characters immediately before the caret.
     init?(precedingCaret token: String) {
-        if let match = token.wholeMatch(of: /#(\w+)/) {
+        if let match = token.wholeMatch(of: /#(\w*)/) {
             self.init(kind: .hashtag, word: String(match.1))
-        } else if let match = token.wholeMatch(of: /@(\w+)/) {
+        } else if let match = token.wholeMatch(of: /@(\w*)/) {
             self.init(kind: .mention, word: String(match.1))
         } else {
             return nil

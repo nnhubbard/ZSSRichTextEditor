@@ -41,7 +41,12 @@ struct RichTextTokenTests {
         #expect(RichTextToken(precedingCaret: "@nic")?.text == "@nic")
     }
 
-    @Test(arguments: ["", "#", "@", "word", "a@b.com", "(#tag", "#tag!"])
+    @Test func barePrefixIsATokenWithAnEmptyWord() {
+        #expect(RichTextToken(precedingCaret: "#") == RichTextToken(kind: .hashtag, word: ""))
+        #expect(RichTextToken(precedingCaret: "@") == RichTextToken(kind: .mention, word: ""))
+    }
+
+    @Test(arguments: ["", "word", "a@b.com", "(#tag", "#tag!", "C#", "##", "@@"])
     func ignoresOtherText(token: String) {
         #expect(RichTextToken(precedingCaret: token) == nil)
     }

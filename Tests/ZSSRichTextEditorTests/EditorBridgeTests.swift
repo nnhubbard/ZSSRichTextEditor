@@ -122,6 +122,26 @@ struct EditorBridgeTests {
         #expect(try await editor.currentText().replacing("\u{00A0}", with: " ") == "hello #swift ")
     }
 
+    @Test func typingAPrefixImmediatelyStartsAToken() async throws {
+        let editor = RichTextEditorController(html: "<p>x</p>")
+        try await editor.placeCaret(after: "p")
+
+        // Type like the keyboard does: insertText fires real input events.
+        try await editor.type(" Hi ")
+        try await editor.type("#")
+        try await waitUntil { editor.activeToken == RichTextToken(kind: .hashtag, word: "") }
+        try await editor.type("sw")
+        try await waitUntil { editor.activeToken == RichTextToken(kind: .hashtag, word: "sw") }
+
+        editor.replaceActiveToken(with: #"<a href="/tags/swift">#swift</a>&nbsp;"#)
+        #expect(try await editor.currentHTML().contains(#"<a href="/tags/swift">#swift</a>"#))
+        try await editor.type("x")
+        try await waitUntil { editor.activeToken == nil }
+
+        try await editor.type(" @")
+        try await waitUntil { editor.activeToken == RichTextToken(kind: .mention, word: "") }
+    }
+
     @Test func emptiedEditorReportsEmptyHTML() async throws {
         let editor = RichTextEditorController(html: "<p>text</p>")
         editor.setHTML("<p><br></p>")
@@ -253,6 +273,13 @@ extension RichTextEditorController {
             """)
         // selectionchange is delivered asynchronously.
         try await Task.sleep(for: .milliseconds(100))
+    }
+
+    /// Types text at the caret the way the keyboard does.
+    func type(_ text: String) async throws {
+        _ = try await page.callJavaScript(
+            "document.execCommand('insertText', false, text)", arguments: ["text": text], contentWorld: EditorTemplate.contentWorld
+        )
     }
 
     func placeCaret(after selector: String) async throws {

@@ -407,7 +407,7 @@
         const selection = window.getSelection();
         selection.collapseToEnd();
         const token = tokenBeforeCaret();
-        if (!/^[#@][\p{L}\p{M}\p{N}_]+$/u.test(token)) { return; }
+        if (!/^[#@][\p{L}\p{M}\p{N}_]*$/u.test(token)) { return; }
         // selection.modify moves by user-perceived characters, so count graphemes, not UTF-16 units.
         const length = Array.from(new Intl.Segmenter().segment(token)).length;
         for (let i = 0; i < length; i += 1) { selection.modify('extend', 'backward', 'character'); }
