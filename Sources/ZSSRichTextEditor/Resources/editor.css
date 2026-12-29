@@ -1,0 +1,57 @@
+:root {
+    color-scheme: light dark;
+    --zss-padding: 12px;
+}
+
+html, body {
+    margin: 0;
+    padding: 0;
+    background: transparent;
+}
+
+body {
+    font: -apple-system-body;
+    color: CanvasText;
+    overflow-wrap: break-word;
+}
+
+#zss-editor {
+    box-sizing: border-box;
+    /* Fill the viewport so a tap anywhere below the content still lands in the editor. */
+    min-height: 100vh;
+    /* WebView draws under navigation bars and the toolbar, so pad by the safe area. */
+    padding: var(--zss-padding);
+    padding-top: calc(var(--zss-padding) + env(safe-area-inset-top));
+    padding-bottom: calc(var(--zss-padding) + env(safe-area-inset-bottom));
+    padding-left: max(var(--zss-padding), env(safe-area-inset-left));
+    padding-right: max(var(--zss-padding), env(safe-area-inset-right));
+    outline: none;
+}
+
+#zss-editor.zss-empty::before {
+    content: attr(data-placeholder);
+    color: GrayText;
+    pointer-events: none;
+    position: absolute;
+}
+
+/* Content defaults use :where() (zero specificity) so any customCSS rule overrides them. */
+:where(#zss-editor) img {
+    max-width: 100%;
+    height: auto;
+}
+
+#zss-editor img.zss-selected {
+    outline: 2px dashed AccentColor;
+    outline-offset: 2px;
+}
+
+:where(#zss-editor) blockquote {
+    margin: 0.5em 0;
+    padding-left: 1em;
+    border-left: 3px solid GrayText;
+}
+
+:where(#zss-editor) :is(pre, code) {
+    font-family: ui-monospace, monospace;
+}
