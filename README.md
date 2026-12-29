@@ -1,250 +1,220 @@
 ZSSRichTextEditor
-=============
+=================
 
-The Editor
----
+`ZSSRichTextEditor` is a beautiful rich text WYSIWYG editor for iOS and iPadOS, written in Swift and SwiftUI. It includes all of the standard editor tools you would expect, plus an HTML source view with syntax highlighting. It reads and writes HTML.
 
-`ZSSRichTextEditor` is a beautiful Rich Text `WYSIWYG Editor` for `iOS`. It includes all of the standard editor tools one would expect from a `WYSIWYG` editor as well as an amazing source view with syntax highlighting.
+<p align="center">
+  <img src="docs/images/editor-light.png" width="300" alt="The editor in light mode, with a heading, formatted text, a link, a bulleted list and the glass toolbar">
+  <img src="docs/images/editor-dark.png" width="300" alt="The same editor in dark mode">
+</p>
 
-![toolbar](https://user-images.githubusercontent.com/30858/132384030-59c0d2be-ab90-4535-9dd8-e5ee3e405e2e.gif)
+Requirements
+------------
 
-The editor is used how any other text input area in iOS is used. A selection of text or content is made, then tapping on the toolbar item below will apply that style. A Source View is also included, you can make changes and this will be reflected in the editor preview.
-
-![editor](https://user-images.githubusercontent.com/30858/132384094-9a1d2182-0c21-468d-b3d9-2049397e2af5.gif)
-
-Colors
----
-
-We wanted to have a really beautiful color picker to make changing colors really simple. So, we used the open-source HRColorPicker which was exactly what we were looking for. Choosing colors for text or background is simple and seamless.
-
-![colors](https://user-images.githubusercontent.com/30858/132384119-6b4a836d-1c21-400a-bb5a-5d18534d3bd5.gif)
-
-How It Works
----
-
-Just subclass `ZSSRichTextEditor` and use the following:
-
-```objective-c
-// HTML Content to set in the editor
-NSString *html = @"<!-- This is an HTML comment -->"
-"<p>This is a test of the <strong>ZSSRichTextEditor</strong> by <a title=\"Zed Said\" href=\"http://www.zedsaid.com\">Zed Said Studio</a></p>";
-
-// Set the base URL if you would like to use relative links, such as to images.
-self.baseURL = [NSURL URLWithString:@"http://www.zedsaid.com"];
-
-// If you want to pretty print HTML within the source view.
-self.formatHTML = YES;
-
-// set the initial HTML for the editor
-[self setHTML:html];
-```
-
-If you want to retrieve the HTML from the editor:
-```objective-c
-// Returns an NSString
-[self getHTML];
-```
-
-Insert HTML at the current caret position:
-```objective-c
-NSString *html = @"<strong>I love cats!</strong>";
-[self insertHTML:html];
-```
-
-Change the tint color of the toolbar buttons:
-```objective-c
-// Set the toolbar item color
-self.toolbarItemTintColor = [UIColor greenColor];
-
-// Set the toolbar selected color
-self.toolbarItemSelectedTintColor = [UIColor redColor];
-```
-
-Show only specified buttons in the toolbar:
-```objective-c
-self.enabledToolbarItems = @[ZSSRichTextEditorToolbarBold, ZSSRichTextEditorToolbarH1, ZSSRichTextEditorToolbarParagraph];
-```
-
-Always show the toolbar even when the keyboard is hidden:
-```objective-c
-self.alwaysShowToolbar = YES;
-```
-
-Set A Placeholder
----
-
-```objective-c
-[self setPlaceholder:@"This is a placeholder that will show when there is no content(html)"];
-
-```
-
-Insert Link and Insert Image
----
-
-If you want to manually insert a link or image where the cursor is, you can use the following methods:
-
-**Insert Image**
-```objective-c
-- (void)insertImage:(NSString *)url alt:(NSString *)alt;
-```
-
-**Insert Link**
-```objective-c
-- (void)insertLink:(NSString *)url title:(NSString *)title;
-```
-
-Custom Pickers
----
-
-You can implement your own pickers for images and links if you have an alternate method that you are wanting to use. E.g., uploading an image from your camera roll then inserting the URL.
-
-When the alternate picker icon (crosshair) is tapped it will call the corresponding method, which you need to override in your `ZSSRichTextEditor` subclass (see example project):
-
-```objective-c
-- (void)showInsertURLAlternatePicker {
-    
-    [self dismissAlertView];
-    
-    // Show your custom picker
-    
-}
-
-
-- (void)showInsertImageAlternatePicker {
-    
-    [self dismissAlertView];
-    
-    // Show your custom picker
-    
-}
-```
-
-Custom Toolbar Buttons
----
-
-```objective-c
-UIButton *myButton = [[UIButton alloc] initWithFrame:CGRectMake(0.0f, 0.0f, buttonWidth, 28.0f)];
-[myButton setTitle:@"My Button" forState:UIControlStateNormal];
-[myButton addTarget:self
-             action:@selector(didTapCustomToolbarButton:)
-   forControlEvents:UIControlEventTouchUpInside];
-
-[self addCustomToolbarItemWithButton:myButton];
-
-```
-
-Custom CSS
----
-
-```objective-c
-NSString *customCSS = @"a {text-decoration:none;} a:hover {color:#FF0000;}";
-[self setCSS:customCSS];
-
-```
-
-Receive Editor Did Change Events
----
-
-Add the following to your viewDidLoad method:
-
-```objective-c
-self.receiveEditorDidChangeEvents = YES;
-```
-
-Then you will receive events in the following method:
-
-```objective-c
-- (void)editorDidChangeWithText:(NSString *)text andHTML:(NSString *)html {
-    
-    NSLog(@"Text Has Changed: %@", text);
-    
-    NSLog(@"HTML Has Changed: %@", html);
-    
-}
-```
-
-Receive Hashtag & Mention Events
----
-
-Hashtags:
-```objective-c
-- (void)hashtagRecognizedWithWord:(NSString *)word {
-    
-    NSLog(@"Hashtag has been recognized: %@", word);
-    
-}
-```
-Mentions:
-```objective-c
-- (void)mentionRecognizedWithWord:(NSString *)word {
-    
-    NSLog(@"Mention has been recognized: %@", word);
-    
-}
-```
-
-Supported Functions
----
-
-ZSSRichTextEditor has the following functions:
-
-*   Bold
-*   Italic
-*   Subscript
-*   Superscript
-*   Strikethrough
-*   Underline
-*   Remove Formatting
-*   Font
-*   Justify Left
-*   Justify Center
-*   Justify Right
-*   Justify Full
-*   Paragraph
-*   Heading 1
-*   Heading 2
-*   Heading 3
-*   Heading 4
-*   Heading 5
-*   Heading 6
-*   Undo
-*   Redo
-*   Unordered List
-*   Ordered List
-*   Indent
-*   Outdent
-*   Insert Image
-*   Insert Link
-*   Quick Link
-*   Unlink
-*   Horizontal Rule
-*   View Source
-*   Text Color
-*   Background Color
+- iOS / iPadOS 26 or later
+- Xcode 26 or later, Swift 6.2
 
 Installation
---------------
-You can use `CocoaPods` or manually using the following instructions:
+------------
 
-`ZSSRichTextEditor` requires iOS7 as well as `CoreGraphics.framework` and `CoreText.framework`.
+Add the package with Swift Package Manager. In Xcode choose **File › Add Package Dependencies…** and enter the repository URL, or add it to `Package.swift`:
 
-- Copy the `Source` folder to your project.
-- Subclass `ZSSRichTextEditor` and implement the methods as mentioned above.
+```swift
+dependencies: [
+    .package(url: "https://github.com/nnhubbard/ZSSRichTextEditor.git", from: "1.0.0"),
+]
+```
 
-**When using `ZSSRichTextEditor` in your own project, XCode will automatically add `ZSSRichTextEditor.js` to compile sources under build phases, this will cause `ZSSRichTextEditor` to not work correctly as the javascript file won't be included in your app. Instead, remove it from compile sources and add it to copy bundle resources.**
+Usage
+-----
 
-Attribution
---------------
+Create a `RichTextEditorController`, keep it in `@State`, and show it with `RichTextEditor`:
 
-`ZSSRichTextEditor` uses portions of code from the following sources:
+```swift
+import SwiftUI
+import ZSSRichTextEditor
 
-| Component     | Description   | License  |
-| :------------- |:-------------| :-----|
-| [CYRTextView](https://github.com/illyabusigin/CYRTextView)      | CYRTextView is a UITextView subclass that implements a variety of features that are relevant to a syntax or code text view. | [MIT](https://github.com/illyabusigin/CYRTextView/blob/master/LICENSE) |
-| [HRColorPicker](https://github.com/hayashi311/Color-Picker-for-iOS)      | Simple color picker for iPhone      |   [BSD](https://github.com/hayashi311/Color-Picker-for-iOS/blob/master/ColorPicker/HRColorPickerView.h) |
-| [jQuery](https://jquery.com)      | jQuery is a fast, small, and feature-rich JavaScript library.      |   [MIT](http://jquery.org/license) |
-| [JS Beautifier](https://github.com/einars/js-beautify)      | Makes ugly Javascript pretty      |   [MIT](https://github.com/einars/js-beautify/blob/master/LICENSE) |
+struct NoteEditor: View {
+    @State private var editor = RichTextEditorController(
+        html: "<p>This is a test of the <strong>ZSSRichTextEditor</strong>.</p>",
+        baseURL: URL(string: "https://www.zedsaid.com"), // for relative links and images
+        placeholder: "Start writing…"
+    )
+
+    var body: some View {
+        RichTextEditor(editor)
+            .onChange(of: editor.html) { _, html in
+                print("HTML changed:", html)
+            }
+    }
+}
+```
+
+### Reading and writing content
+
+```swift
+editor.setHTML("<p>New content</p>")
+editor.insertHTML("<strong>I love cats!</strong>")   // at the caret
+
+editor.html                                    // updated shortly after each change, observable
+editor.text                                    // plain text, observable
+let html = try await editor.currentHTML()      // exact, after all pending commands
+let pretty = try await editor.currentHTML(formatted: true)
+```
+
+Commands can be issued right away, even before the editor has loaded. They are queued and run in order. `setHTML` starts a new document, so it also clears undo history.
+
+`html` follows typing after a short pause. It is brought up to date immediately when the editor loses focus, disappears or the app goes to the background. To force it, for example before saving from a button that doesn't take focus, call `editor.flushChanges()`, or read `try await editor.currentHTML()`.
+
+### Focus and lifecycle
+
+```swift
+editor.focus(atEnd: true)
+editor.blur()
+editor.isFocused   // observable
+editor.isReady     // false while the page is loading
+```
+
+iOS shows the keyboard for `focus()` only in response to a user action, such as a button tap.
+
+iOS may terminate WebKit's content process while your app is in the background. `RichTextEditor` reloads the page and restores the content when it reappears and when the app becomes active. You can also call `editor.reloadIfNeeded()` yourself; it does nothing if the page is fine.
+
+### Formatting from code
+
+```swift
+editor.perform(.bold)
+editor.perform(.blockStyle(.heading2))
+editor.perform(.textColor("#c2185b"))
+editor.setLink(url: "zedsaid.com", title: "Zed Said")   // normalized to https://zedsaid.com
+editor.setImage(source: "https://example.com/cat.jpg", alt: "A cat")
+```
+
+`setLink` edits the link at the caret, or links the selected text. It returns `false` if the URL isn't allowed (see [Security](#security)). Editing an existing link or image can be undone.
+
+`editor.formatting` describes the current selection (bold, block style, link, image, colors…) if you build your own controls.
+
+### Toolbar
+
+```swift
+RichTextEditor(editor)
+    .richTextToolbar([.bold, .italic, .blockStyle, .link])  // choose and order items
+    .richTextToolbar(.compact)                             // or a preset
+    .richTextToolbarVisibility(.always)                    // show even when not editing
+    .richTextFonts([.system, .georgia, RichTextFont(name: "Avenir", cssFamily: "Avenir, sans-serif")])
+    .tint(.pink)                                           // selected item color
+```
+
+Add your own buttons with the trailing closure:
+
+```swift
+RichTextEditor(editor) {
+    Button("Signature", systemImage: "signature") {
+        editor.insertHTML("<p>— Nic</p>")
+    }
+}
+```
+
+### Images from the photo library
+
+The image sheet lets people pick a photo. By default it is downscaled and embedded as a `data:` URI (JPEG, or PNG if it has transparency). Embedding makes documents large, so for real use upload it instead and insert a URL:
+
+```swift
+RichTextEditor(editor)
+    .richTextImageUploader { image in
+        // image.data is encoded as image.contentType (.jpeg or .png)
+        try await MyAPI.upload(image.data, contentType: image.contentType)   // return the image's URL
+    }
+```
+
+### Custom CSS
+
+```swift
+editor.customCSS = "a { text-decoration: none; } blockquote { border-left-color: hotpink; }"
+```
+
+The editor follows light and dark mode and Dynamic Type automatically.
+
+### Hashtags and mentions
+
+`activeToken` is the `#hashtag` or `@mention` being typed at the caret, so you can offer suggestions. It is set as soon as `#` or `@` is typed (with an empty `word`), and becomes `nil` when the caret leaves the token:
+
+```swift
+.onChange(of: editor.activeToken) { _, token in
+    guard let token else { suggestions = []; return }
+    // token.word is "" right after the prefix: show everything, then narrow as they type
+    suggestions = lookup(token.kind, matching: token.word)
+}
+
+// When the user picks one:
+editor.replaceActiveToken(with: "<a href=\"/people/nic\">@nic</a>&nbsp;")
+```
+
+Supported functions
+-------------------
+
+Bold, italic, underline, strikethrough, subscript, superscript, clear formatting, fonts, paragraph and headings 1–6, quote, preformatted, left/center/right/justified alignment, undo, redo, bulleted and numbered lists, indent, outdent, insert/edit/remove link, quick link, insert/edit image, horizontal rule, text color, highlight color and HTML source view.
+
+Security
+--------
+
+Content is treated as untrusted:
+
+- Scripts in edited HTML never run. A Content Security Policy blocks `<script>`, inline event handlers and `javascript:` URLs.
+- The editor's own script lives in an isolated WebKit content world, so content can't call it or message the app.
+- Values are passed to JavaScript as real arguments, never spliced into source code.
+- Links are limited to `http`, `https`, `mailto`, `tel`, `sms` and relative URLs. Protocol-relative URLs get `https:`, and URLs containing backslashes or control characters are rejected, since browsers would read them as links to another host.
+- Content can't navigate the editor away.
+
+Still sanitize HTML on your server before showing it to other people. The editor protects the person editing, not your other readers.
+
+Example app
+-----------
+
+Open `Example/ZSSRichTextEditorExample.xcodeproj` and run it to try the editor with full and selective toolbars, custom buttons, custom CSS, a placeholder, hashtag and mention autocomplete and a large document. To open a demo directly, pass the launch argument `-demo` followed by `full`, `selective`, `customButtons`, `styling`, `placeholder`, `mentions` or `large`.
+
+Development
+-----------
+
+```sh
+# Build
+xcodebuild -scheme ZSSRichTextEditor -destination 'generic/platform=iOS Simulator' build
+
+# Test (needs an iOS 26+ simulator)
+xcodebuild test -scheme ZSSRichTextEditor -destination 'platform=iOS Simulator,name=iPhone 17'
+```
+
+Migrating from 0.x (Objective-C)
+--------------------------------
+
+Version 1.0 is a rewrite. Instead of subclassing a view controller, you own a controller object and place a SwiftUI view.
+
+| 0.x | 1.0 |
+| :-- | :-- |
+| Subclass `ZSSRichTextEditor` | `RichTextEditor(controller)` |
+| `setHTML:` / `getHTML:` | `setHTML(_:)` / `currentHTML()` or `html` |
+| `insertHTML:` | `insertHTML(_:)` |
+| `insertLink:title:` / `insertImage:alt:` | `setLink(url:title:)` / `setImage(source:alt:)` |
+| `enabledToolbarItems` | `.richTextToolbar([...])` |
+| `alwaysShowToolbar` | `.richTextToolbarVisibility(.always)` |
+| `toolbarItemTintColor` / `SelectedTintColor` | `.tint(_:)` |
+| `addCustomToolbarItemWithButton:` | Trailing `accessory` closure |
+| `setCSS:` | `customCSS` |
+| `setPlaceholder:` | `placeholder` |
+| `formatHTML` | `formatsHTMLSource` |
+| `receiveEditorDidChangeEvents` + `editorDidChangeWithText:andHTML:` | `.onChange(of: editor.html)` |
+| `hashtagRecognizedWithWord:` / `mentionRecognizedWithWord:` | `activeToken` |
+| `showInsertImageAlternatePicker` | `.richTextImageUploader { }` |
+| Individual H1–H6 and alignment items | `.blockStyle` and `.alignment` menus |
+| `ZSSRichTextEditorToolbarUnlink` | "Remove Link" in the link sheet, or `perform(.removeLink)` |
+
+CocoaPods is no longer supported. Use Swift Package Manager.
+
+License
+-------
+
+MIT. See [LICENSE.txt](LICENSE.txt).
 
 Contact
---------------
-Visit us online at [http://www.zedsaid.com](http://www.zedsaid.com) or [@zedsaid](https://twitter.com/zedsaid).
+-------
+
+Visit us online at [zedsaid.com](https://www.zedsaid.com).
