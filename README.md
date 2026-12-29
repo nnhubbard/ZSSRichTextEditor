@@ -3,7 +3,10 @@ ZSSRichTextEditor
 
 `ZSSRichTextEditor` is a beautiful rich text WYSIWYG editor for iOS and iPadOS, written in Swift and SwiftUI. It includes all of the standard editor tools you would expect, plus an HTML source view with syntax highlighting. It reads and writes HTML.
 
-![toolbar](https://user-images.githubusercontent.com/30858/132384030-59c0d2be-ab90-4535-9dd8-e5ee3e405e2e.gif)
+<p align="center">
+  <img src="docs/images/editor-light.png" width="300" alt="The editor in light mode, with a heading, formatted text, a link, a bulleted list and the glass toolbar">
+  <img src="docs/images/editor-dark.png" width="300" alt="The same editor in dark mode">
+</p>
 
 Requirements
 ------------
