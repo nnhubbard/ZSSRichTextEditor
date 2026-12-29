@@ -59,7 +59,7 @@ let html = try await editor.currentHTML()      // exact, after all pending comma
 let pretty = try await editor.currentHTML(formatted: true)
 ```
 
-Commands can be issued right away, even before the editor has loaded. They are queued and run in order.
+Commands can be issued right away, even before the editor has loaded. They are queued and run in order. `setHTML` starts a new document, so it also clears undo history.
 
 ### Formatting from code
 
@@ -96,12 +96,13 @@ RichTextEditor(editor) {
 
 ### Images from the photo library
 
-The image sheet lets people pick a photo. By default it is downscaled and embedded as a JPEG `data:` URI. To upload it instead and insert a URL:
+The image sheet lets people pick a photo. By default it is downscaled and embedded as a `data:` URI (JPEG, or PNG if it has transparency). Embedding makes documents large, so for real use upload it instead and insert a URL:
 
 ```swift
 RichTextEditor(editor)
-    .richTextImageUploader { jpegData in
-        try await MyAPI.upload(jpegData)   // return the image's URL
+    .richTextImageUploader { image in
+        // image.data is encoded as image.contentType (.jpeg or .png)
+        try await MyAPI.upload(image.data, contentType: image.contentType)   // return the image's URL
     }
 ```
 

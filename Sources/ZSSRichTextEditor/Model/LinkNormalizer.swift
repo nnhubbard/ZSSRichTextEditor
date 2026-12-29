@@ -13,7 +13,7 @@ public enum LinkNormalizer {
     /// - fragments (`#top`) and paths (`/about`, `./a.html`) are kept as typed so they resolve against the base URL
     public static func normalize(_ input: String) -> String? {
         let trimmed = input.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty, !trimmed.contains(where: \.isNewline) else { return nil }
+        guard !trimmed.isEmpty, isFreeOfAmbiguousCharacters(trimmed) else { return nil }
 
         // Protocol-relative (`//host/path`) would otherwise pass as a path and point anywhere.
         if trimmed.hasPrefix("//") {
@@ -35,6 +35,12 @@ public enum LinkNormalizer {
 
         guard !trimmed.contains(where: \.isWhitespace) else { return nil }
         return "https://" + trimmed
+    }
+
+    /// URL parsers treat `\` as `/` and silently drop tabs and newlines, so `/\evil.com` or
+    /// `/<tab>/evil.com` would resolve to another host. Such input is never a legitimate link.
+    static func isFreeOfAmbiguousCharacters(_ string: String) -> Bool {
+        !string.unicodeScalars.contains { $0 == "\\" || CharacterSet.controlCharacters.contains($0) }
     }
 
     /// The lowercased URL scheme, if the string starts with one (`scheme:`), per RFC 3986.

@@ -96,12 +96,29 @@ public final class RichTextEditorController {
 
         func load() async {
             guard let state = state() else { return }
+            state.setReady(false)
             isLoaded = await loader.load(restoring: state)
             state.setReady(isLoaded)
         }
 
         await load()
         for await script in stream {
+            switch script.action {
+            case .run:
+                break
+            case .reload:
+                await load()
+                script.completion?(isLoaded ? .success(nil) : .failure(EditorError.pageUnavailable))
+                continue
+            case .reloadIfNeeded:
+                let isAlive = isLoaded ? await loader.isAlive() : false
+                if !isAlive {
+                    logger.notice("Editor page was lost; reloading")
+                    await load()
+                }
+                script.completion?(isLoaded ? .success(nil) : .failure(EditorError.pageUnavailable))
+                continue
+            }
             if !isLoaded { await load() }
             guard isLoaded else {
                 script.completion?(.failure(EditorError.pageUnavailable))
@@ -144,11 +161,27 @@ public final class RichTextEditorController {
 
     // MARK: - Content
 
-    /// Replaces the editor's content.
+    /// Replaces the editor's content. This starts a new document, so undo history is cleared.
     public func setHTML(_ html: String) {
         contentGeneration += 1
         self.html = html
-        enqueue("zss.setHTML(html, generation)", ["html": html, "generation": contentGeneration])
+        // WebKit only clears undo history on navigation, and undoing edits from the previous
+        // document against the new one corrupts it. So reload the page with the new content.
+        scripts.yield(Script(action: .reload))
+    }
+
+    /// Reloads the editor if WebKit has terminated its web content process, restoring the content.
+    ///
+    /// iOS may kill the process while the app is in the background, leaving a blank page.
+    /// ``RichTextEditor`` calls this when it appears and when the app becomes active; call it
+    /// yourself if you show the page another way.
+    public func reloadIfNeeded() {
+        scripts.yield(Script(action: .reloadIfNeeded))
+    }
+
+    /// Sends any pending content change to ``html`` right away instead of after the typing pause.
+    public func flushChanges() {
+        enqueue("zss.flushContent()")
     }
 
     /// Inserts HTML at the caret, replacing any selection.
@@ -179,9 +212,21 @@ public final class RichTextEditorController {
     /// - Returns: `false` if `url` is not an allowed link (see ``LinkNormalizer``); nothing is changed.
     @discardableResult
     public func setLink(url: String, title: String = "") -> Bool {
-        guard let href = LinkNormalizer.normalize(url) else { return false }
+        guard let href = linkTarget(for: url) else { return false }
         enqueue("zss.setLink(href, title)", ["href": href, "title": title])
         return true
+    }
+
+    /// Keeps an existing link's target exactly as it is when it wasn't changed, so editing only
+    /// the title of a relative link like `page.html` doesn't turn it into `https://page.html`.
+    private func linkTarget(for url: String) -> String? {
+        let trimmed = url.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let existing = formatting.link?.href, !existing.isEmpty, trimmed == existing,
+           LinkNormalizer.scheme(of: existing).map(LinkNormalizer.allowedSchemes.contains) ?? true,
+           LinkNormalizer.isFreeOfAmbiguousCharacters(existing) {
+            return existing
+        }
+        return LinkNormalizer.normalize(url)
     }
 
     /// Turns the selected text into a link to itself, like `example.com` → `https://example.com`.
@@ -328,8 +373,18 @@ private struct PageLoader {
 }
 
 private struct Script {
-    var body: String
-    var arguments: [String: any Sendable]
+    enum Action {
+        /// Run `body` in the editor.
+        case run
+        /// Reload the editor page from the controller's current state.
+        case reload
+        /// Reload only if the page has been lost.
+        case reloadIfNeeded
+    }
+
+    var action: Action = .run
+    var body = ""
+    var arguments: [String: any Sendable] = [:]
     var completion: (@MainActor (Result<Any?, any Error>) -> Void)?
 }
 

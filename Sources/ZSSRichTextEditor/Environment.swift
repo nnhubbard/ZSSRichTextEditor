@@ -9,8 +9,8 @@ public enum RichTextToolbarVisibility: Sendable {
     case hidden
 }
 
-/// Uploads image data picked from the photo library and returns the URL to insert.
-public typealias RichTextImageUploader = @Sendable (Data) async throws -> URL
+/// Uploads an image picked from the photo library and returns the URL to insert.
+public typealias RichTextImageUploader = @Sendable (PreparedImage) async throws -> URL
 
 extension EnvironmentValues {
     @Entry var richTextToolbarItems: [RichTextToolbarItem] = RichTextToolbarItem.standard
@@ -37,7 +37,8 @@ public extension View {
 
     /// Uploads images picked from the photo library instead of embedding them as `data:` URIs.
     ///
-    /// The closure receives JPEG data, already downscaled, and returns the URL to insert.
+    /// The closure receives the image already downscaled and encoded (JPEG, or PNG when it has
+    /// transparency; see ``PreparedImage/contentType``) and returns the URL to insert.
     func richTextImageUploader(_ uploader: @escaping RichTextImageUploader) -> some View {
         environment(\.richTextImageUploader, uploader)
     }

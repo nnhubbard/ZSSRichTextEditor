@@ -72,19 +72,17 @@ struct ImageEditorSheet: View {
         errorMessage = nil
         defer { isProcessing = false }
         do {
-            guard let data = try await item.loadTransferable(type: Data.self),
-                  let jpeg = await ImageProcessing.downscaledJPEG(from: data)
-            else {
-                errorMessage = String(localized: "That photo couldn't be read.", bundle: .module)
-                return
+            guard let data = try await item.loadTransferable(type: Data.self) else {
+                throw ImageProcessing.Failure.unreadable
             }
-            let src = if let uploader {
-                try await uploader(jpeg).absoluteString
-            } else {
-                "data:image/jpeg;base64," + jpeg.base64EncodedString()
+            // Returns false if the sheet was cancelled meanwhile; then nothing is inserted.
+            if try await ImageProcessing.insertPhoto(data, alt: alt, into: controller, uploader: uploader) {
+                dismiss()
             }
-            controller.setImage(source: src, alt: alt)
-            dismiss()
+        } catch is CancellationError {
+            return
+        } catch ImageProcessing.Failure.unreadable {
+            errorMessage = String(localized: "That photo couldn't be read.", bundle: .module)
         } catch {
             errorMessage = error.localizedDescription
         }

@@ -26,6 +26,7 @@ public struct RichTextEditor<Accessory: View>: View {
 
     @Environment(\.richTextToolbarItems) private var toolbarItems
     @Environment(\.richTextToolbarVisibility) private var toolbarVisibility
+    @Environment(\.scenePhase) private var scenePhase
     @State private var isShowingSource = false
     @State private var sourceHTML = ""
     /// The source text as last loaded or committed; edits differ from it.
@@ -85,8 +86,21 @@ public struct RichTextEditor<Accessory: View>: View {
                     sourceHostHTML = html
                 }
             }
+            .onAppear {
+                // iOS may have killed the web content process while this was off screen.
+                controller.reloadIfNeeded()
+            }
+            .onChange(of: scenePhase) { _, phase in
+                switch phase {
+                case .active: controller.reloadIfNeeded()
+                case .background: controller.flushChanges()
+                default: break
+                }
+            }
             .onDisappear {
                 if isShowingSource { commitSource() }
+                // Don't lose the last keystrokes to the typing pause when the user leaves.
+                controller.flushChanges()
             }
     }
 

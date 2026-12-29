@@ -91,9 +91,14 @@
         return text.slice(start);
     }
 
-    // WebKit leaves a lone <br> (or <p><br></p>) behind after deleting everything, so :empty is not enough.
+    // Elements that carry nothing visible on their own. WebKit leaves shells like <br> or
+    // <p><br></p> behind after deleting everything, so :empty is not enough.
+    const EMPTY_SHELL = ':not(br, p, div, span, b, strong, i, em, u, s, strike, font, sub, sup)';
+
+    // Empty means no text and nothing but line breaks and empty formatting shells. Anything
+    // else (images, SVG, embeds, form controls, tables…) is content even without text.
     function isEditorEmpty(root) {
-        return root.textContent.length === 0 && !root.querySelector('img, hr, video, audio, iframe, table');
+        return root.textContent.length === 0 && !root.querySelector(EMPTY_SHELL);
     }
 
     function updatePlaceholder() {
@@ -134,6 +139,12 @@
             generation,
             isFromSetHTML,
         });
+    }
+
+    // Send a pending change now instead of waiting out the typing pause, so the last
+    // keystrokes aren't lost when the user leaves the editor right after typing.
+    function flushContent() {
+        if (contentTimer) { postContent(false); }
     }
 
     function contentChanged() {
@@ -310,6 +321,22 @@
         afterCommand();
     }
 
+    // Swaps an element for an edited copy through the editing commands, so Undo can revert it.
+    // (Setting attributes directly bypasses WebKit's undo stack.)
+    function replaceUndoably(element, replacement) {
+        const parent = element.parentNode;
+        const hadTrailingBreak = parent.lastChild?.nodeName === 'BR';
+        const range = document.createRange();
+        range.selectNode(element);
+        const selection = window.getSelection();
+        selection.removeAllRanges();
+        selection.addRange(range);
+        document.execCommand('insertHTML', false, replacement.outerHTML);
+        // WebKit adds a placeholder <br> when the replaced element ended its block; it isn't content.
+        const last = parent.lastChild;
+        if (!hadTrailingBreak && last?.nodeName === 'BR' && last.previousSibling) { last.remove(); }
+    }
+
     function insertHTML(html) {
         exec('insertHTML', html);
     }
@@ -318,8 +345,10 @@
         restoreSelection();
         const existing = anchorAtSelection();
         if (existing) {
-            existing.setAttribute('href', href);
-            if (title) { existing.setAttribute('title', title); } else { existing.removeAttribute('title'); }
+            const updated = existing.cloneNode(true);
+            updated.setAttribute('href', href);
+            if (title) { updated.setAttribute('title', title); } else { updated.removeAttribute('title'); }
+            replaceUndoably(existing, updated);
             afterCommand();
             return;
         }
@@ -354,9 +383,15 @@
 
     function setImage(src, alt) {
         if (selectedImage && editor.contains(selectedImage)) {
-            selectedImage.setAttribute('src', src);
-            if (alt) { selectedImage.setAttribute('alt', alt); } else { selectedImage.removeAttribute('alt'); }
-            contentChanged();
+            const updated = selectedImage.cloneNode(false);
+            updated.classList.remove('zss-selected');
+            if (updated.classList.length === 0) { updated.removeAttribute('class'); }
+            updated.setAttribute('src', src);
+            if (alt) { updated.setAttribute('alt', alt); } else { updated.removeAttribute('alt'); }
+            restoreSelection();
+            replaceUndoably(selectedImage, updated);
+            selectImage(null);
+            afterCommand();
             return;
         }
         const image = document.createElement('img');
@@ -393,7 +428,12 @@
     // Typing or moving with the keyboard means the user has left a tapped image.
     editor.addEventListener('keydown', () => selectImage(null));
     editor.addEventListener('focus', () => post({ type: 'focus', isFocused: true }));
-    editor.addEventListener('blur', () => post({ type: 'focus', isFocused: false }));
+    editor.addEventListener('blur', () => {
+        flushContent();
+        post({ type: 'focus', isFocused: false });
+    });
+    window.addEventListener('pagehide', flushContent);
+    document.addEventListener('visibilitychange', flushContent);
     editor.addEventListener('click', (event) => {
         selectImage(event.target instanceof HTMLImageElement ? event.target : null);
     });
@@ -412,6 +452,7 @@
         },
         getHTML,
         getText: () => editor.innerText,
+        flushContent,
         insertHTML,
         exec,
         execWithCSS,
